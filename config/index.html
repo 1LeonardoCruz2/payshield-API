@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayShield Commander</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --bg:#0b0e11;--bg-card:#141820;--bg-input:#1a1f2b;--bg-hover:#1e2433;
+            --border:#2a3040;--border-focus:#4a7cff;
+            --text:#e8ecf2;--text-muted:#7a8499;--text-dim:#4a5568;
+            --blue:#4a7cff;--blue-soft:rgba(74,124,255,.12);
+            --green:#34d399;--green-soft:rgba(52,211,153,.12);
+            --red:#f87171;--red-soft:rgba(248,113,113,.12);
+            --amber:#fbbf24;--amber-soft:rgba(251,191,36,.12);
+            --purple:#a78bfa;--purple-soft:rgba(167,139,250,.12);
+            --cyan:#22d3ee;
+            --radius:12px;--radius-sm:8px;
+            --shadow:0 4px 24px rgba(0,0,0,.4);
+            --font:'DM Sans',system-ui,sans-serif;
+            --mono:'JetBrains Mono',monospace;
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+        
+        /* ═══ Sidebar ═══ */
+        .sidebar{width:260px;background:var(--bg-card);border-right:1px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100}
+        .brand{display:flex;align-items:center;gap:12px;padding:8px 12px;margin-bottom:32px}
+        .brand-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+        .brand-name{font-size:17px;font-weight:700;letter-spacing:-.3px}
+        .brand-tag{font-size:10px;color:var(--text-muted);font-weight:500;margin-top:2px}
+        .nav{display:flex;flex-direction:column;gap:4px;flex:1}
+        .nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:var(--radius-sm);background:none;border:none;color:var(--text-muted);font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}
+        .nav-item:hover{background:var(--bg-hover);color:var(--text)}
+        .nav-item.active{background:var(--blue-soft);color:var(--blue)}
+        .nav-icon{font-size:18px;width:24px;text-align:center}
+        .sidebar-footer{border-top:1px solid var(--border);padding-top:16px;margin-top:auto}
+        .status-row{display:flex;align-items:center;justify-content:space-between;padding:6px 14px;font-size:13px;color:var(--text-muted)}
+        .status-dot{width:8px;height:8px;border-radius:50%;background:var(--text-dim)}
+        .status-dot.online{background:var(--green);box-shadow:0 0 8px var(--green)}
+        .status-dot.offline{background:var(--red);box-shadow:0 0 8px var(--red)}
+        .status-dot.loading{background:var(--amber);animation:pulse 1.5s infinite}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+        /* ═══ Main ═══ */
+        .main{margin-left:260px;flex:1;padding:32px 40px;min-height:100vh}
+        .page{display:none}.page.active{display:block}
+        .page-title{font-size:24px;font-weight:700;margin-bottom:8px;letter-spacing:-.5px}
+        .page-desc{color:var(--text-muted);font-size:14px;margin-bottom:32px}
+
+        /* ═══ Stats Row ═══ */
+        .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px}
+        .stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px}
+        .stat-label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+        .stat-value{font-size:28px;font-weight:700;font-family:var(--mono)}
+        .stat-value.ok{color:var(--green)}.stat-value.err{color:var(--red)}.stat-value.loading{color:var(--amber)}
+        .stat-detail{font-size:12px;color:var(--text-dim);margin-top:4px}
+
+        /* ═══ Operations Grid ═══ */
+        .ops-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:32px}
+        .op-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;cursor:pointer;transition:all .2s}
+        .op-card:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:var(--shadow)}
+        .op-header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+        .op-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+        .op-icon.blue{background:var(--blue-soft)}.op-icon.green{background:var(--green-soft)}
+        .op-icon.purple{background:var(--purple-soft)}.op-icon.red{background:var(--red-soft)}
+        .op-icon.amber{background:var(--amber-soft)}
+        .op-title{font-size:15px;font-weight:600}
+        .op-desc{font-size:13px;color:var(--text-muted);line-height:1.5}
+        .tags{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+        .tag{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+        .tag.blue{background:var(--blue-soft);color:var(--blue)}
+        .tag.green{background:var(--green-soft);color:var(--green)}
+
+        /* ═══ Modal ═══ */
+        .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:200}
+        .modal-overlay.open{display:flex}
+        .modal{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:32px;width:520px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+        .modal-title{font-size:18px;font-weight:700;margin-bottom:4px}
+        .modal-desc{font-size:13px;color:var(--text-muted);margin-bottom:24px}
+        .field{margin-bottom:18px}
+        .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text-muted)}
+        .field input,.field select{width:100%;padding:10px 14px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font:inherit;font-size:14px;outline:none;transition:border .15s}
+        .field input:focus,.field select:focus{border-color:var(--border-focus)}
+        .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        .btn{padding:10px 20px;border-radius:var(--radius-sm);border:none;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:8px}
+        .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{filter:brightness(1.15)}
+        .btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg-hover)}
+        .btn-danger{background:var(--red);color:#fff}
+        .btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+
+        /* ═══ Results ═══ */
+        .result-box{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin-top:16px;font-family:var(--mono);font-size:13px;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow-y:auto;line-height:1.6}
+        .result-box.success{border-color:var(--green)}.result-box.error{border-color:var(--red)}
+
+        /* ═══ Log Viewer ═══ */
+        .log-viewer{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:20px;font-family:var(--mono);font-size:12px;line-height:1.8;max-height:70vh;overflow-y:auto;white-space:pre-wrap;word-break:break-all;color:var(--text-muted)}
+
+        /* ═══ Responsive ═══ */
+        @media(max-width:900px){
+            .sidebar{transform:translateX(-100%);transition:transform .3s}.sidebar.open{transform:translateX(0)}
+            .main{margin-left:0;padding:20px}.stats-row{grid-template-columns:1fr 1fr}.ops-grid{grid-template-columns:1fr}
+            .mobile-toggle{display:flex!important}
+        }
+        .mobile-toggle{display:none!important;position:fixed;top:16px;left:16px;z-index:150;width:40px;height:40px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border);align-items:center;justify-content:center;font-size:20px;cursor:pointer}
+    </style>
+</head>
+<body>
+    <!-- Mobile Toggle -->
+    <button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">⚡</div>
+            <div>
+                <div class="brand-name">PayShield Commander</div>
+                <div class="brand-tag">HSM Key Management</div>
+            </div>
+        </div>
+        <div class="nav">
+            <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">📊</span> Dashboard</button>
+            <button class="nav-item" onclick="showPage('operations',this)"><span class="nav-icon">🔑</span> Operations</button>
+            <button class="nav-item" onclick="showPage('logs',this)"><span class="nav-icon">📋</span> Logs</button>
+        </div>
+        <div class="sidebar-footer">
+            <div class="status-row"><span>HSM Status</span><span class="status-dot loading" id="dot-hsm"></span></div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <!-- ═══ DASHBOARD ═══ -->
+        <div class="page active" id="page-dashboard">
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-desc">Real-time overview of your PayShield HSM connection</p>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">Connection</div>
+                    <div class="stat-value loading" id="stat-conn">—</div>
+                    <div class="stat-detail" id="stat-conn-detail">Checking...</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Firmware</div>
+                    <div class="stat-value" id="stat-fw" style="font-size:20px;color:var(--cyan)">—</div>
+                    <div class="stat-detail" id="stat-fw-detail">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">TCP Sockets</div>
+                    <div class="stat-value" id="stat-sockets" style="color:var(--purple)">—</div>
+                    <div class="stat-detail">Active connections</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Error Code</div>
+                    <div class="stat-value" id="stat-error" style="color:var(--text-muted)">—</div>
+                    <div class="stat-detail" id="stat-error-detail">—</div>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:12px;margin-bottom:32px">
+                <button class="btn btn-primary" onclick="checkHSM()">🔄 Check Connection</button>
+            </div>
+
+            <!-- Quick Operations -->
+            <h2 style="font-size:16px;font-weight:600;margin-bottom:16px;color:var(--text-muted)">Quick Operations</h2>
+            <div class="ops-grid">
+                <div class="op-card" onclick="openModal('generate')">
+                    <div class="op-header"><div class="op-icon blue">🔑</div><div class="op-title">Generate Key</div></div>
+                    <div class="op-desc">Create a new symmetric key on the HSM with configurable type and usage</div>
+                    <div class="tags"><span class="tag blue">BDK</span><span class="tag blue">ZPK</span><span class="tag blue">ZEK</span><span class="tag blue">ZAK</span><span class="tag blue">LMK</span></div>
+                </div>
+                <div class="op-card" onclick="openModal('export')">
+                    <div class="op-header"><div class="op-icon green">📤</div><div class="op-title">Export Key</div></div>
+                    <div class="op-desc">Export a key as TR-31 keyblock for transport to another HSM or system</div>
+                    <div class="tags"><span class="tag green">TR-31</span><span class="tag green">Keyblock</span></div>
+                </div>
+                <div class="op-card" onclick="openModal('import')">
+                    <div class="op-header"><div class="op-icon purple">📥</div><div class="op-title">Import Key</div></div>
+                    <div class="op-desc">Import a keyblock into the HSM with automatic KCV verification</div>
+                    <div class="tags"><span class="tag blue">KCV Check</span><span class="tag green">A6 Command</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ OPERATIONS ═══ -->
+        <div class="page" id="page-operations">
+            <h1 class="page-title">Key Operations</h1>
+            <p class="page-desc">Generate, export, and import cryptographic keys</p>
+            <div class="ops-grid">
+                <div class="op-card" onclick="openModal('generate')">
+                    <div class="op-header"><div class="op-icon blue">🔑</div><div class="op-title">Generate Key (A0)</div></div>
+                    <div class="op-desc">Generate a Triple-DES key with configurable usage and mode of use</div>
+                </div>
+                <div class="op-card" onclick="openModal('generateBatch')">
+                    <div class="op-header"><div class="op-icon amber">📄</div><div class="op-title">Batch Generate</div></div>
+                    <div class="op-desc">Generate multiple keys at once. Specify type and quantity.</div>
+                </div>
+                <div class="op-card" onclick="openModal('export')">
+                    <div class="op-header"><div class="op-icon green">📤</div><div class="op-title">Export Key (A8)</div></div>
+                    <div class="op-desc">Export a key encrypted under LMK as a TR-31 keyblock</div>
+                </div>
+                <div class="op-card" onclick="openModal('import')">
+                    <div class="op-header"><div class="op-icon purple">📥</div><div class="op-title">Import Key (A6)</div></div>
+                    <div class="op-desc">Import a keyblock under ZMK with KCV verification</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ LOGS ═══ -->
+        <div class="page" id="page-logs">
+            <h1 class="page-title">Application Logs</h1>
+            <p class="page-desc">Live view of system and HSM communication logs</p>
+            <div style="display:flex;gap:12px;margin-bottom:16px">
+                <button class="btn btn-primary" onclick="loadLogs()">🔄 Refresh</button>
+            </div>
+            <div class="log-viewer" id="log-content">Loading...</div>
+        </div>
+    </main>
+
+    <!-- ═══ MODALS ═══ -->
+    <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal" id="modal-content"></div>
+    </div>
+
+    <script>
+    // ── Navigation ──
+    function showPage(id, btn) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('page-' + id).classList.add('active');
+        if (btn) btn.classList.add('active');
+        if (id === 'logs') loadLogs();
+    }
+
+    // ── HSM Check ──
+    async function checkHSM() {
+        const dot = document.getElementById('dot-hsm');
+        dot.className = 'status-dot loading';
+        try {
+            const r = await fetch('/checkconnection');
+            const d = await r.json();
+            if (d.success) {
+                dot.className = 'status-dot online';
+                document.getElementById('stat-conn').textContent = 'Online';
+                document.getElementById('stat-conn').className = 'stat-value ok';
+                document.getElementById('stat-conn-detail').textContent = 'HSM responding normally';
+                document.getElementById('stat-fw').textContent = d.firmware || '—';
+                document.getElementById('stat-fw-detail').textContent = 'PayShield 10K';
+                document.getElementById('stat-sockets').textContent = d.tcp_sockets || '—';
+                document.getElementById('stat-error').textContent = d.error_code || '00';
+                document.getElementById('stat-error').className = 'stat-value' + (d.error_code === '00' ? '' : ' err');
+                document.getElementById('stat-error-detail').textContent = d.error_code === '00' ? 'No errors' : 'Check logs';
+            } else {
+                dot.className = 'status-dot offline';
+                document.getElementById('stat-conn').textContent = 'Offline';
+                document.getElementById('stat-conn').className = 'stat-value err';
+                document.getElementById('stat-conn-detail').textContent = d.error || 'Connection failed';
+            }
+        } catch (e) {
+            dot.className = 'status-dot offline';
+            document.getElementById('stat-conn').textContent = 'Error';
+            document.getElementById('stat-conn').className = 'stat-value err';
+            document.getElementById('stat-conn-detail').textContent = e.message;
+        }
+    }
+
+    // ── Logs ──
+    async function loadLogs() {
+        try {
+            const r = await fetch('/log');
+            const t = await r.text();
+            const el = document.getElementById('log-content');
+            el.textContent = t || 'No log entries yet.';
+            el.scrollTop = el.scrollHeight;
+        } catch (e) {
+            document.getElementById('log-content').textContent = 'Failed to load logs: ' + e.message;
+        }
+    }
+
+    // ── Modals ──
+    function openModal(type) {
+        const c = document.getElementById('modal-content');
+        const templates = {
+            generate: `
+                <div class="modal-title">Generate Key (A0)</div>
+                <div class="modal-desc">Create a new symmetric key on the HSM</div>
+                <div class="field">
+                    <label>Key Type</label>
+                    <select id="gen-type">
+                        <option value="BDK">BDK — Base Derivation Key</option>
+                        <option value="ZPK">ZPK — Zone PIN Key</option>
+                        <option value="ZEK">ZEK — Zone Encryption Key</option>
+                        <option value="ZAK">ZAK — Zone Authentication Key</option>
+                        <option value="LMK">LMK — Local Master Key</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Quantity</label>
+                    <input type="number" id="gen-qty" value="1" min="1" max="50">
+                </div>
+                <div id="gen-result"></div>
+                <div class="btn-row">
+                    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                    <button class="btn btn-primary" onclick="doGenerate()">Generate</button>
+                </div>`,
+            generateBatch: `
+                <div class="modal-title">Batch Generate Keys</div>
+                <div class="modal-desc">Generate multiple keys by type and quantity</div>
+                <div class="field-row">
+                    <div class="field">
+                        <label>Key Type</label>
+                        <select id="batch-type">
+                            <option value="BDK">BDK</option><option value="ZPK">ZPK</option>
+                            <option value="ZEK">ZEK</option><option value="ZAK">ZAK</option>
+                            <option value="LMK">LMK</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Quantity</label>
+                        <input type="number" id="batch-qty" value="5" min="1" max="100">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Name Prefix</label>
+                    <input type="text" id="batch-prefix" placeholder="e.g. MyKey">
+                </div>
+                <div id="batch-result"></div>
+                <div class="btn-row">
+                    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                    <button class="btn btn-primary" onclick="doBatchGenerate()">Generate Batch</button>
+                </div>`,
+            export: `
+                <div class="modal-title">Export Key (A8)</div>
+                <div class="modal-desc">Export a key as TR-31 keyblock</div>
+                <div class="field">
+                    <label>Key (encrypted under LMK)</label>
+                    <input type="text" id="exp-key" placeholder="Paste key here...">
+                </div>
+                <div class="field">
+                    <label>Mode</label>
+                    <select id="exp-mode"><option value="KEYBLOCK">TR-31 Keyblock</option><option value="LEGACY">Legacy</option></select>
+                </div>
+                <div id="exp-result"></div>
+                <div class="btn-row">
+                    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                    <button class="btn btn-primary" onclick="doExport()">Export</button>
+                </div>`,
+            import: `
+                <div class="modal-title">Import Key (A6)</div>
+                <div class="modal-desc">Import a keyblock with KCV verification</div>
+                <div class="field">
+                    <label>Keyblock</label>
+                    <input type="text" id="imp-key" placeholder="Paste keyblock here...">
+                </div>
+                <div class="field-row">
+                    <div class="field"><label>Expected KCV</label><input type="text" id="imp-kcv" placeholder="e.g. A1B2C3"></div>
+                    <div class="field">
+                        <label>Key Usage</label>
+                        <select id="imp-usage"><option value="B0">B0 (BDK)</option><option value="72">72 (ZPK)</option><option value="22">22 (ZEK)</option><option value="M3">M3 (ZAK)</option><option value="52">52 (LMK)</option></select>
+                    </div>
+                </div>
+                <div id="imp-result"></div>
+                <div class="btn-row">
+                    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                    <button class="btn btn-primary" onclick="doImport()">Import</button>
+                </div>`
+        };
+        c.innerHTML = templates[type] || '<p>Unknown operation</p>';
+        document.getElementById('modal-overlay').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+    function showResult(elId, data, success) {
+        const el = document.getElementById(elId);
+        el.innerHTML = `<div class="result-box ${success ? 'success' : 'error'}">${JSON.stringify(data, null, 2)}</div>`;
+    }
+
+    // ── API Calls ──
+    async function doGenerate() {
+        const type = document.getElementById('gen-type').value;
+        const qty = parseInt(document.getElementById('gen-qty').value);
+        try {
+            const r = await fetch(`/generateKey?key_type=${type}&quantity=${qty}`);
+            const d = await r.json();
+            showResult('gen-result', d, d.success !== false);
+        } catch (e) { showResult('gen-result', {error: e.message}, false); }
+    }
+
+    async function doBatchGenerate() {
+        const type = document.getElementById('batch-type').value;
+        const qty = parseInt(document.getElementById('batch-qty').value);
+        const prefix = document.getElementById('batch-prefix').value || type;
+        try {
+            const r = await fetch(`/generateKey?key_type=${type}&quantity=${qty}&prefix=${encodeURIComponent(prefix)}`);
+            const d = await r.json();
+            showResult('batch-result', d, d.success !== false);
+        } catch (e) { showResult('batch-result', {error: e.message}, false); }
+    }
+
+    async function doExport() {
+        const key = document.getElementById('exp-key').value;
+        const mode = document.getElementById('exp-mode').value;
+        try {
+            const r = await fetch(`/exportKey?key=${encodeURIComponent(key)}&mode=${mode}`);
+            const d = await r.json();
+            showResult('exp-result', d, d.success !== false);
+        } catch (e) { showResult('exp-result', {error: e.message}, false); }
+    }
+
+    async function doImport() {
+        const key = document.getElementById('imp-key').value;
+        const kcv = document.getElementById('imp-kcv').value;
+        const usage = document.getElementById('imp-usage').value;
+        try {
+            const r = await fetch(`/importKey?key=${encodeURIComponent(key)}&kcv=${kcv}&key_usage=${usage}`);
+            const d = await r.json();
+            showResult('imp-result', d, d.success !== false);
+        } catch (e) { showResult('imp-result', {error: e.message}, false); }
+    }
+
+    // ── Init ──
+    checkHSM();
+    </script>
+</body>
+</html>
